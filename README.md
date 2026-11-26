@@ -2,6 +2,20 @@ This is a new [**React Native**](https://reactnative.dev) project, bootstrapped 
 
 # Getting Started
 
+## Project structure
+
+```text
+App.tsx
+src/
+  navigation/  RootNavigator.tsx, types.ts
+  screens/     HomeScreen.tsx, DetailsScreen.tsx, LoginScreen.tsx
+  components/  LogoutButton.tsx, TaskItem.tsx
+  hooks/       useAuthState.ts, useTasks.ts, useDeviceName.ts
+  services/    authService.ts
+  types/       task.ts
+  theme/       colors.ts
+```
+
 > **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
 
 ## Step 1: Start Metro
