@@ -1,111 +1,132 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# TaskApp
 
-# Getting Started
+A task-list app built with **React Native CLI** and TypeScript. Each user signs in with Firebase Authentication and keeps a separate task list on the device. The app also includes a small **Kotlin native module** that reads the device name.
+
+The interface is in Arabic.
+
+| Login | Tasks | Profile |
+|---|---|---|
+| ![Login](docs/login.png) | ![Tasks](docs/tasks.png) | ![Profile](docs/profile.png) |
+
+## Features
+
+- Email and password sign-up, sign-in and sign-out with Firebase Authentication
+- The session is restored when the app restarts
+- Add, edit, complete and delete tasks, with a confirmation before deleting and input cleaning (extra spaces are removed, empty tasks are ignored)
+- Tasks are saved on the device with AsyncStorage, **separately for each user**
+- Import sample tasks from [DummyJSON](https://dummyjson.com) with a button, with loading and error states and no duplicates when importing twice. The app keeps the ids and the done state from the API, and shows the five known titles in Arabic through a small dictionary
+- "Forgot password" on the login screen: Firebase sends a reset link to the user's email
+- Account settings: change the email and the password (the current password is required to confirm the change)
+- Task details screen
+- Android native module (Kotlin) that shows the device name on the home screen
+- Accessibility labels on the checkbox and delete buttons
+
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| App | React Native 0.88, TypeScript |
+| Navigation | React Navigation (native stack) |
+| Auth | React Native Firebase (`app`, `auth`) |
+| Storage | `@react-native-async-storage/async-storage` |
+| Native code | Kotlin (`DeviceModule`, Android only) |
+| Tests | Jest, React Native Testing Library |
+| Quality | ESLint, Prettier, `tsc` |
 
 ## Project structure
 
-```text
-App.tsx
+```
+App.tsx                 Composes the app
 src/
-  navigation/  RootNavigator.tsx, types.ts
-  screens/     HomeScreen.tsx, DetailsScreen.tsx, LoginScreen.tsx
-  components/  LogoutButton.tsx, TaskItem.tsx
-  hooks/       useAuthState.ts, useTasks.ts, useDeviceName.ts
-  services/    authService.ts
-  types/       task.ts
-  theme/       colors.ts
+  navigation/           RootNavigator and route types
+  screens/              Home, Details, Login, Profile
+  components/           LogoutButton, TaskItem
+  hooks/                useAuthState, useTasks, useDeviceName
+  services/             authService (Firebase calls and error messages)
+  types/                Task type
+  theme/                Colors
+__tests__/              Jest tests
+android/                Android project, including the Kotlin module
 ```
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Getting started
 
-## Step 1: Start Metro
+### Requirements
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+- Node.js 22.11 or newer
+- JDK 17 or newer
+- Android Studio with the Android SDK and NDK (see `android/build.gradle` for the exact versions)
+- An Android emulator or a phone with USB debugging
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+Follow the official [React Native environment setup](https://reactnative.dev/docs/set-up-your-development-environment) if something is missing.
 
-```sh
-# Using npm
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Set up Firebase
+
+The real `android/app/google-services.json` is **not committed**, because it holds the configuration of a specific Firebase project. Create your own:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com).
+2. Add an **Android app**. Use the `applicationId` from `android/app/build.gradle` as the package name.
+3. In **Authentication, Sign-in method**, enable **Email/Password**.
+4. Download `google-services.json` and place it in `android/app/`.
+
+`android/app/google-services.example.json` shows the shape of the file.
+
+### 3. Run the app
+
+Start Metro in one terminal:
+
+```bash
 npm start
-
-# OR using Yarn
-yarn start
 ```
 
-## Step 2: Build and run your app
+Run the app on a connected device or emulator from another terminal:
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
+```bash
 npm run android
-
-# OR using Yarn
-yarn android
 ```
 
-### iOS
+Check that a device is connected with `adb devices`.
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+## Tests and checks
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+```bash
+npm test                 # Jest
+npm run lint             # ESLint
+npx tsc --noEmit         # Type check
 ```
 
-Then, and every time you update your native dependencies, run:
+The tests cover:
 
-```sh
-bundle exec pod install
-```
+- Login screen rendering, empty-field validation and the friendly message for a wrong password
+- Adding a task (including cleaning spaces), ignoring empty input, deleting and completing tasks
+- Fetch failures (network error and server error)
+- Importing twice without duplicate tasks
+- Mapping of the API response and the Arabic translation of the known titles
+- The import request goes to the expected endpoint (`https://dummyjson.com/todos?limit=5`)
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+Firebase and AsyncStorage are replaced with mocks in `jest.setup.js`, so the tests run without a device or a network.
 
-```sh
-# Using npm
-npm run ios
+## Notes and known limitations
 
-# OR using Yarn
-yarn ios
-```
+- **Android only.** The Kotlin `DeviceModule` and the Firebase setup exist for Android. On iOS the device name falls back to "unknown", and Firebase would need `GoogleService-Info.plist` and native setup.
+- **Tasks live on the device.** They are not synced to a server, so signing in on another phone shows a fresh list.
+- **Arabic titles for imported tasks come from a small dictionary** that covers the five titles the API currently returns. Any other title is shown exactly as the API returns it.
+- **Firebase BoM is pinned to 34.19.0** in `android/build.gradle`. The default Firebase version (35) ships Kotlin 2.4 metadata, which the Kotlin 2.2 compiler used by this React Native version cannot read. Remove the override once the project moves to Kotlin 2.3 or newer.
+- **Build runs out of memory?** The C++ build compiles every CPU architecture by default. Set `reactNativeArchitectures` in `android/gradle.properties` to one value (for example `arm64-v8a` for a phone or `x86_64` for an emulator).
+- Not implemented yet: an empty-list message.
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+## What I learned
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+<!-- Rewrite these in your own words. -->
 
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- Why a `loaded` flag is needed before saving (so the defaults never overwrite stored tasks), and why `finally` is the right place to set it
+- How stale state in handlers differs from functional updates, and why unhandled promise rejections hide failures
+- How a native module reaches JavaScript, from the Kotlin class and its registration to the `NativeModules` call
+- How to integrate Firebase Authentication in a bare React Native project, and how to diagnose a Kotlin metadata version conflict
+- How to write tests that can fail: mocking native libraries, controlling fetch results, and proving a test catches the bug it targets
