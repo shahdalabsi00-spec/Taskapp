@@ -123,10 +123,6 @@ Firebase and AsyncStorage are replaced with mocks in `jest.setup.js`, so the tes
 
 ## What I learned
 
-<!-- Rewrite these in your own words. -->
-
-- Why a `loaded` flag is needed before saving (so the defaults never overwrite stored tasks), and why `finally` is the right place to set it
-- How stale state in handlers differs from functional updates, and why unhandled promise rejections hide failures
-- How a native module reaches JavaScript, from the Kotlin class and its registration to the `NativeModules` call
-- How to integrate Firebase Authentication in a bare React Native project, and how to diagnose a Kotlin metadata version conflict
-- How to write tests that can fail: mocking native libraries, controlling fetch results, and proving a test catches the bug it targets
+- **A library version conflict.** After setting up Firebase, the build failed because the default Firebase Android library was built with a newer Kotlin version (2.4) than the one my project uses (2.2). Instead of upgrading Kotlin, I pinned an older Firebase BoM (34.19.0), and the build worked.
+- **State in React is a snapshot.** `setTasks([...tasks, task])` reads the value from the current render, so two updates in a row inside the same function overwrite each other and only the last one is kept. `setTasks(prev => ...)` always starts from the latest state, so both updates are kept.
+- **`finally` always runs.** Code in `finally` runs whether the `try` block succeeds or fails. I use it to set the `loaded` flag after reading the storage, so a failed read can never block saving.
